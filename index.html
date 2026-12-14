@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#183b32">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon-192.png">
+<title>급양 종사자 일정 게시판</title>
+<style>
+:root{--green:#183b32;--green2:#28634f;--bg:#f3f6f4;--line:#dce5df;--muted:#65736b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#1d2923;font-family:system-ui,-apple-system,"Noto Sans KR",sans-serif}
+header{background:var(--green);color:white;padding:22px 16px 20px}header .wrap,main{max-width:980px;margin:auto}
+h1{font-size:22px;margin:0 0 5px}header p{margin:0;color:#d5e4dc;font-size:13px}
+main{padding:16px}
+.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:0 2px 8px #173a2c0a}
+h2{font-size:17px;margin:0 0 13px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+.stat{border-radius:12px;padding:13px 10px;background:#f1f6f3;border:1px solid #e1ebe4}
+.stat small{display:block;color:var(--muted);font-size:12px;margin-bottom:6px}
+.stat strong{font-size:25px;color:var(--green);font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;color:var(--muted);margin-left:2px}
+.date-line{font-size:12px;color:var(--muted);margin-top:10px}
+form{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.field{display:flex;flex-direction:column;gap:6px}.field.full{grid-column:1/-1}
+label{font-size:13px;font-weight:650}
+input,select,textarea{width:100%;border:1px solid #cbd8d0;border-radius:10px;padding:11px;font:inherit;background:#fff;color:#1d2923}
+textarea{min-height:74px;resize:vertical}
+button{border:0;border-radius:10px;padding:11px 15px;font:inherit;font-weight:700;cursor:pointer}
+.primary{background:var(--green2);color:white}.secondary{background:#edf2ee;color:#294237}.danger{background:#fff0ef;color:#a33b32}
+.actions{display:flex;gap:8px;flex-wrap:wrap}.actions button{font-size:13px}
+.form-actions{grid-column:1/-1;display:flex;justify-content:flex-end}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.month-nav{display:flex;align-items:center;gap:8px}.month-nav strong{min-width:110px;text-align:center}
+.month-nav button{padding:7px 10px;background:#edf2ee;color:#294237}
+.calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.weekday{text-align:center;color:var(--muted);font-size:11px;padding:5px 0}
+.day{min-height:76px;background:#fbfcfb;border:1px solid #e4ebe6;border-radius:8px;padding:5px;overflow:hidden}
+.day.muted{opacity:.38}.day.today{border:2px solid var(--green2);background:#f1f8f3}
+.day .num{font-size:11px;font-weight:700}.event-dot{font-size:10px;line-height:1.35;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:4px;padding:1px 3px}
+.leave{background:#e8f1ff;color:#28568e}.outing{background:#fff2dc;color:#8c5a13}.overnight{background:#f1e9ff;color:#6844a0}.other{background:#e8efeb;color:#42564a}
+.legend{display:flex;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:11px;margin-top:9px}
+.legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
+.list{display:flex;flex-direction:column;gap:8px}.item{border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.item strong{font-size:14px}.meta{font-size:12px;color:var(--muted);margin-top:4px}.desc{font-size:13px;margin-top:6px;white-space:pre-wrap}
+.pill{display:inline-block;font-size:11px;padding:3px 7px;border-radius:20px;margin-right:5px;background:#edf2ee}
+.empty{text-align:center;color:var(--muted);padding:22px 8px;font-size:13px}
+.note{font-size:11px;color:var(--muted);line-height:1.5}
+@media(max-width:560px){main{padding:11px}.stats{grid-template-columns:repeat(2,1fr)}form{grid-template-columns:1fr}.field.full,.form-actions{grid-column:auto}.day{min-height:64px;padding:4px}.event-dot{font-size:9px}.item{padding:10px}.item .actions{flex-direction:column}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>급양 종사자 일정 게시판</h1><p>로그인 없이 이름을 입력해 일정을 등록하고 함께 확인하세요.</p></div></header>
+<main>
+<section class="panel">
+<h2>인원 종합 현황</h2>
+<div class="stats">
+<div class="stat"><small>등록 인원</small><strong id="registered">0</strong><span>명</span></div>
+<div class="stat"><small>오늘 휴가</small><strong id="leaveCount">0</strong><span>명</span></div>
+<div class="stat"><small>오늘 외출</small><strong id="outingCount">0</strong><span>명</span></div>
+<div class="stat"><small>오늘 외박</small><strong id="overnightCount">0</strong><span>명</span></div>
+</div><div class="date-line" id="todayLabel"></div>
+</section>
+<section class="panel">
+<h2>일정 등록</h2>
+<form id="entryForm">
+<div class="field"><label for="person">이름</label><input id="person" maxlength="30" placeholder="이름을 입력하세요" required></div>
+<div class="field"><label for="kind">일정 구분</label><select id="kind"><option value="leave">휴가</option><option value="outing">외출</option><option value="overnight">외박</option><option value="other">기타 일정</option></select></div>
+<div class="field"><label for="start">시작일</label><input id="start" type="date" required></div>
+<div class="field"><label for="end">종료일</label><input id="end" type="date" required></div>
+<div class="field full"><label for="description">내용 (선택)</label><textarea id="description" maxlength="200" placeholder="필요한 내용을 입력하세요."></textarea></div>
+<div class="form-actions"><button class="primary" type="submit">일정 등록하기</button></div>
+</form>
+</section>
+<section class="panel">
+<div class="toolbar"><h2 style="margin:0">월간 일정</h2><div class="month-nav"><button id="prev" type="button">이전</button><strong id="monthLabel"></strong><button id="next" type="button">다음</button></div></div>
+<div class="calendar" id="calendar"></div>
+<div class="legend"><span><i style="background:#8bb2e8"></i>휴가</span><span><i style="background:#e6b85f"></i>외출</span><span><i style="background:#b69ade"></i>외박</span><span><i style="background:#9aada1"></i>기타</span></div>
+</section>
+<section class="panel">
+<div class="toolbar"><h2 style="margin:0">전체 일정 목록</h2><select id="filter" style="width:auto;min-width:115px"><option value="all">전체 보기</option><option value="leave">휴가</option><option value="outing">외출</option><option value="overnight">외박</option><option value="other">기타 일정</option></select></div>
+<div class="list" id="entries"></div>
+</section>
+<p class="note">※ 등록 인원은 일정을 한 번이라도 등록한 중복 없는 이름 기준입니다. 휴가·외출·외박 인원은 오늘 해당 일정이 진행 중인 사람을 이름 중복 없이 집계합니다. 데이터는 이 기기의 브라우저에만 저장되며 다른 휴대전화와 자동 공유되지 않습니다. 브라우저 데이터 삭제 시 일정이 사라질 수 있습니다.</p>
+</main>
+<script>
+const KEY='food_service_schedule_board_v1';
+const labels={leave:'휴가',outing:'외출',overnight:'외박',other:'기타 일정'};
+let entries=[];try{entries=JSON.parse(localStorage.getItem(KEY)||'[]');if(!Array.isArray(entries))entries=[];}catch(e){entries=[];}
+let view=new Date();view=new Date(view.getFullYear(),view.getMonth(),1);
+const $=id=>document.getElementById(id);
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const today=iso(new Date());
+$('todayLabel').textContent='기준일: '+today+' · 오늘 진행 중인 일정을 기준으로 집계합니다.';
+$('start').value=today;$('end').value=today;
+function save(){localStorage.setItem(KEY,JSON.stringify(entries));render();}
+function active(e,day){return e.start<=day&&e.end>=day;}
+function uniqueCount(list){return new Set(list.map(e=>e.person.trim().toLocaleLowerCase())).size;}
+function renderStats(){
+ const people=new Set(entries.map(e=>e.person.trim().toLocaleLowerCase()).filter(Boolean));
+ $('registered').textContent=people.size;
+ for(const kind of ['leave','outing','overnight']){
+  $(''+({leave:'leaveCount',outing:'outingCount',overnight:'overnightCount'}[kind])).textContent=uniqueCount(entries.filter(e=>e.kind===kind&&active(e,today)));
+ }
+}
+function renderCalendar(){
+ $('monthLabel').textContent=`${view.getFullYear()}년 ${view.getMonth()+1}월`;
+ const first=new Date(view.getFullYear(),view.getMonth(),1), offset=first.getDay();
+ const startDate=new Date(view.getFullYear(),view.getMonth(),1-offset);
+ let out=['일','월','화','수','목','금','토'].map(x=>`<div class="weekday">${x}</div>`).join('');
+ for(let i=0;i<42;i++){
+  const d=new Date(startDate);d.setDate(startDate.getDate()+i);const day=iso(d);
+  const matches=entries.filter(e=>active(e,day)).slice(0,3);
+  out+=`<div class="day ${d.getMonth()!==view.getMonth()?'muted':''} ${day===today?'today':''}"><div class="num">${d.getDate()}</div>${matches.map(e=>`<div class="event-dot ${e.kind}" title="${esc(e.person)} · ${labels[e.kind]}">${esc(e.person)} ${labels[e.kind]}</div>`).join('')}${entries.filter(e=>active(e,day)).length>3?'<div class="event-dot">+ 더보기</div>':''}</div>`;
+ }
+ $('calendar').innerHTML=out;
+}
+function renderList(){
+ const filter=$('filter').value;
+ const sorted=[...entries].filter(e=>filter==='all'||e.kind===filter).sort((a,b)=>a.start.localeCompare(b.start)||a.person.localeCompare(b.person,'ko'));
+ if(!sorted.length){$('entries').innerHTML='<div class="empty">등록된 일정이 없습니다.</div>';return;}
+ $('entries').innerHTML=sorted.map(e=>`<div class="item"><div><strong>${esc(e.person)}</strong> <span class="pill ${e.kind}">${labels[e.kind]}</span><div class="meta">${e.start===e.end?e.start:e.start+' ~ '+e.end}</div>${e.description?`<div class="desc">${esc(e.description)}</div>`:''}</div><div class="actions"><button class="danger" type="button" data-delete="${e.id}">삭제</button></div></div>`).join('');
+}
+function render(){renderStats();renderCalendar();renderList();}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+$('entryForm').addEventListener('submit',ev=>{
+ ev.preventDefault();
+ const person=$('person').value.trim(),start=$('start').value,end=$('end').value;
+ if(!person){alert('이름을 입력해 주세요.');return;}
+ if(!start||!end||end<start){alert('종료일은 시작일과 같거나 이후여야 합니다.');return;}
+ entries.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),person,kind:$('kind').value,start,end,description:$('description').value.trim()});
+ save();$('description').value='';$('start').value=today;$('end').value=today;
+});
+$('entries').addEventListener('click',ev=>{
+ const b=ev.target.closest('[data-delete]');if(!b)return;
+ if(confirm('이 일정을 삭제할까요?')){entries=entries.filter(e=>e.id!==b.dataset.delete);save();}
+});
+$('prev').addEventListener('click',()=>{view=new Date(view.getFullYear(),view.getMonth()-1,1);renderCalendar();});
+$('next').addEventListener('click',()=>{view=new Date(view.getFullYear(),view.getMonth()+1,1);renderCalendar();});
+$('filter').addEventListener('change',renderList);
+render();
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("./service-worker.js").catch(()=>{}));
+}
+</script>
+</body></html>
